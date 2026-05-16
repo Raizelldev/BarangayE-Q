@@ -1,9 +1,10 @@
-import React, { useMemo, useState, useRef } from 'react';
+import { useMemo, useState, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-  CheckCircle, Clock, Mic, Check, MoreVertical,
-  Inbox, PartyPopper, TrendingUp, Activity, Play,
-  Bell, History, Trash2, Camera, X, ChevronDown, ChevronUp
+  CheckCircle, Check, MoreVertical,
+  Inbox, PartyPopper, Activity, Play,
+  Bell, History, Trash2, Camera, X, ChevronDown, ChevronUp,
+  TrendingUp, Users2, Zap,
 } from 'lucide-react';
 import { useQueue } from '../contexts/QueueContext';
 import { useUser } from '../contexts/UserContext';
@@ -25,7 +26,6 @@ export function AdminDashboard() {
   const activeQueue = queue.filter(q => q.status !== 'done');
   const currentlyServing = queue.find(q => q.status === 'serving');
 
-  // History: all done appointments from allAppointments
   const historyList = useMemo(() =>
     allAppointments
       .filter(a => a.status === 'done')
@@ -33,17 +33,13 @@ export function AdminDashboard() {
     [allAppointments]
   );
 
-  // Next waiting person (for Notify)
   const nextWaiting = useMemo(() =>
     queue.filter(q => q.status === 'waiting')[0] || null,
     [queue]
   );
 
   const handleServeNow = (id: string) => {
-    if (currentlyServing) {
-      incrementCompleted();
-      removeFromQueue(currentlyServing.id);
-    }
+    if (currentlyServing) { incrementCompleted(); removeFromQueue(currentlyServing.id); }
     updateQueueItem(id, { status: 'serving' });
     setNotifiedId(null);
   };
@@ -55,10 +51,7 @@ export function AdminDashboard() {
   };
 
   const handleCallNext = () => {
-    if (currentlyServing) {
-      incrementCompleted();
-      removeFromQueue(currentlyServing.id);
-    }
+    if (currentlyServing) { incrementCompleted(); removeFromQueue(currentlyServing.id); }
     setTimeout(() => {
       const next = queue.find(q => q.status === 'waiting' && q.id !== currentlyServing?.id);
       if (next) updateQueueItem(next.id, { status: 'serving' });
@@ -68,7 +61,6 @@ export function AdminDashboard() {
 
   const handleNotify = (id: string) => {
     setNotifiedId(id);
-    // Auto-dismiss after 4s
     setTimeout(() => setNotifiedId(prev => prev === id ? null : prev), 4000);
   };
 
@@ -77,9 +69,7 @@ export function AdminDashboard() {
     if (!file || !user) return;
     const reader = new FileReader();
     reader.onload = ev => {
-      if (ev.target?.result && user) {
-        setAvatar(user.email, ev.target.result as string);
-      }
+      if (ev.target?.result && user) setAvatar(user.email, ev.target.result as string);
     };
     reader.readAsDataURL(file);
   };
@@ -87,23 +77,32 @@ export function AdminDashboard() {
   const getInitials = (name: string) =>
     name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
 
-  const getStatusBadge = (status: string) => {
-    switch (status) {
-      case 'waiting': return 'bg-amber-100 text-amber-700 border-amber-200';
-      case 'serving': return 'bg-blue-100 text-blue-700 border-blue-200';
-      case 'done':    return 'bg-emerald-100 text-emerald-700 border-emerald-200';
-      default:        return 'bg-slate-100 text-slate-700 border-slate-200';
-    }
-  };
-
-  const getAvatarColor = (status: string) => {
-    switch (status) {
-      case 'waiting': return 'bg-amber-500 text-white';
-      case 'serving': return 'bg-blue-500 text-white';
-      case 'done':    return 'bg-emerald-500 text-white';
-      default:        return 'bg-slate-400 text-white';
-    }
-  };
+  const statCards = [
+    {
+      label: 'Total Today',
+      value: stats.total,
+      icon: TrendingUp,
+      color: '#3b82f6',
+      bg: 'rgba(59,130,246,0.1)',
+      desc: 'appointments',
+    },
+    {
+      label: 'In Queue',
+      value: stats.waiting,
+      icon: Users2,
+      color: '#f59e0b',
+      bg: 'rgba(245,158,11,0.1)',
+      desc: 'waiting & serving',
+    },
+    {
+      label: 'Completed',
+      value: stats.completed,
+      icon: CheckCircle,
+      color: '#10b981',
+      bg: 'rgba(16,185,129,0.1)',
+      desc: 'served today',
+    },
+  ];
 
   return (
     <div className="space-y-8 pb-10">
@@ -112,211 +111,299 @@ export function AdminDashboard() {
       <AnimatePresence>
         {notifiedId && (
           <motion.div
-            initial={{ opacity: 0, y: -60, scale: 0.95 }}
+            initial={{ opacity: 0, y: -50, scale: 0.94 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -60, scale: 0.95 }}
-            className="fixed top-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-4 bg-gradient-primary text-white px-6 py-4 rounded-2xl shadow-[0_16px_40px_rgba(30,64,175,0.45)] max-w-sm w-full">
-            <Bell size={22} className="animate-bounce shrink-0" />
+            exit={{ opacity: 0, y: -50, scale: 0.94 }}
+            transition={{ type: 'spring', stiffness: 300, damping: 24 }}
+            className="fixed top-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-4 text-white px-6 py-4 rounded-2xl max-w-sm w-full"
+            style={{
+              background: 'linear-gradient(135deg,#3b82f6,#1d4ed8)',
+              boxShadow: '0 20px 44px rgba(29,78,216,0.5)',
+            }}
+          >
+            <Bell size={20} className="animate-bounce shrink-0" />
             <div className="flex-1">
               <p className="font-bold text-sm">Notification Sent!</p>
-              <p className="text-blue-100 text-xs mt-0.5">
-                "Please prepare, you're the next to be served."
-              </p>
+              <p className="text-blue-100 text-xs mt-0.5 font-medium">Please prepare — you're next to be served.</p>
             </div>
-            <button onClick={() => setNotifiedId(null)} className="text-white/70 hover:text-white">
-              <X size={18} />
+            <button onClick={() => setNotifiedId(null)} className="text-white/60 hover:text-white transition-colors">
+              <X size={16} />
             </button>
           </motion.div>
         )}
       </AnimatePresence>
 
       {/* ── Header ── */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-5">
         <div className="flex items-center gap-4">
-          {/* Profile photo */}
+          {/* Avatar */}
           <div className="relative group cursor-pointer" onClick={() => fileInputRef.current?.click()}>
-            <div className="w-14 h-14 rounded-2xl overflow-hidden neu-card flex items-center justify-center">
+            <div
+              className="w-14 h-14 rounded-2xl overflow-hidden flex items-center justify-center font-black text-lg"
+              style={{
+                background: currentAvatar ? 'transparent' : 'linear-gradient(135deg,#3b82f6,#1d4ed8)',
+                color: 'white',
+                boxShadow: '6px 6px 14px #c5ccd8, -6px -6px 14px #ffffff',
+              }}
+            >
               {currentAvatar
                 ? <img src={currentAvatar} alt="avatar" className="w-full h-full object-cover" />
-                : <span className="text-xl font-black text-blue-600">{getInitials(user?.name || 'A')}</span>
+                : getInitials(user?.name || 'A')
               }
             </div>
-            <div className="absolute inset-0 bg-black/40 rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-              <Camera size={18} className="text-white" />
+            <div className="absolute inset-0 rounded-2xl flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity" style={{ background: 'rgba(0,0,0,0.4)' }}>
+              <Camera size={16} className="text-white" />
             </div>
             <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleAvatarUpload} />
           </div>
+
           <div>
-            <h1 className="text-3xl font-bold text-slate-800">Admin Dashboard</h1>
-            <p className="text-slate-500">Manage barangay service queues and appointments.</p>
+            <div className="flex items-center gap-2">
+              <h1 className="text-3xl font-extrabold text-slate-800 tracking-tight">Admin Dashboard</h1>
+              <span
+                className="text-xs font-bold px-2.5 py-1 rounded-full"
+                style={{ background: 'rgba(16,185,129,0.1)', color: '#059669', border: '1px solid rgba(16,185,129,0.2)' }}
+              >
+                LIVE
+              </span>
+            </div>
+            <p className="text-slate-400 font-medium">Manage barangay service queues and appointments.</p>
           </div>
         </div>
+
         <div className="flex gap-3">
-          <motion.button whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}
+          <motion.button
+            whileHover={{ scale: 1.04 }}
+            whileTap={{ scale: 0.96 }}
             onClick={() => resetQueue()}
-            className="px-4 py-3 neu-button text-red-600 rounded-xl font-bold flex items-center gap-2">
+            className="px-4 py-3 rounded-2xl font-bold text-sm flex items-center gap-2 transition-all"
+            style={{
+              background: 'rgba(239,68,68,0.07)',
+              color: '#ef4444',
+              border: '1px solid rgba(239,68,68,0.15)',
+              boxShadow: '4px 4px 10px #c5ccd8, -4px -4px 10px #ffffff',
+            }}
+          >
+            <Trash2 size={16} />
             Reset Queue
           </motion.button>
-          <motion.button whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}
+          <motion.button
+            whileHover={{ scale: 1.04 }}
+            whileTap={{ scale: 0.96 }}
             onClick={handleCallNext}
             disabled={activeQueue.length === 0}
-            className="px-6 py-3 bg-gradient-primary text-white rounded-xl font-bold shadow-lg flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed">
-            <Mic size={20} />
-            Call Next Number
+            className="px-5 py-3 rounded-2xl font-bold text-sm flex items-center gap-2 text-white transition-all disabled:opacity-40"
+            style={{
+              background: 'linear-gradient(135deg,#3b82f6,#1d4ed8)',
+              boxShadow: '0 8px 20px rgba(29,78,216,0.35)',
+            }}
+          >
+            <Zap size={16} />
+            Call Next
           </motion.button>
         </div>
       </div>
 
-      {/* ── Now Serving Banner ── */}
-      <AnimatePresence>
-        {currentlyServing && (
+      {/* ── Stat cards ── */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
+        {statCards.map((card, i) => (
           <motion.div
-            key={currentlyServing.id}
-            initial={{ opacity: 0, y: -16 }}
+            key={card.label}
+            initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -16 }}
-            className="relative overflow-hidden rounded-3xl bg-gradient-primary p-6 text-white shadow-[0_20px_40px_-15px_rgba(30,64,175,0.5)]">
-            <div className="absolute top-0 right-0 -mt-10 -mr-10 w-64 h-64 bg-white opacity-10 rounded-full blur-3xl" />
-            <div className="relative z-10 flex flex-col sm:flex-row items-center justify-between gap-4">
-              <div className="flex items-center gap-6">
-                <div className="w-16 h-16 rounded-full bg-white/20 flex items-center justify-center font-bold text-2xl border-2 border-white/40">
-                  {getInitials(currentlyServing.name)}
-                </div>
-                <div>
-                  <p className="text-blue-100 text-sm font-medium uppercase tracking-wider mb-1">🔔 Now Serving at Counter 1</p>
-                  <p className="text-3xl font-black tracking-tight">{currentlyServing.id}</p>
-                  <p className="text-blue-100 text-sm mt-1">{currentlyServing.name} • {currentlyServing.service}</p>
-                </div>
+            transition={{ delay: i * 0.07 }}
+            className="neu-card p-6 relative overflow-hidden"
+          >
+            <div
+              className="absolute top-0 right-0 w-24 h-24 rounded-full"
+              style={{ background: card.bg, transform: 'translate(30%,-30%)' }}
+            />
+            <div className="relative z-10">
+              <div
+                className="w-10 h-10 rounded-xl flex items-center justify-center mb-4"
+                style={{ background: card.bg }}
+              >
+                <card.icon size={18} style={{ color: card.color }} />
               </div>
-              <motion.button
-                whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}
-                onClick={() => handleMarkDone(currentlyServing.id)}
-                className="flex items-center gap-2 px-6 py-3 bg-white text-blue-700 rounded-xl font-bold shadow-lg hover:bg-emerald-50 hover:text-emerald-700 transition-colors">
-                <Check size={20} />
-                Mark as Done
-              </motion.button>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* ── Stats ── */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        {[
-          { label: 'Total Today', value: stats.total, icon: <Activity size={32} />, color: 'blue', sub: 'Active', subEl: <TrendingUp size={12} className="text-emerald-500" /> },
-          { label: 'Waiting',     value: stats.waiting, icon: <Clock size={32} />, color: 'amber', sub: 'In Queue', subEl: <div className="w-2 h-2 bg-amber-400 rounded-full animate-pulse" /> },
-          { label: 'Completed',   value: stats.completed, icon: <CheckCircle size={32} />, color: 'emerald', sub: 'Done', subEl: <div className="w-2 h-2 bg-emerald-400 rounded-full" /> },
-        ].map(({ label, value, icon, color, sub, subEl }) => (
-          <motion.div key={label} whileHover={{ y: -8 }} className="neu-card p-6 flex items-center gap-6 transition-all duration-300">
-            <div className={`w-16 h-16 rounded-2xl bg-gradient-to-br from-${color}-100 to-${color}-200 text-${color}-600 flex items-center justify-center shadow-inner`}>
-              {icon}
-            </div>
-            <div className="flex-1">
-              <p className="text-sm font-semibold text-slate-500 uppercase tracking-wide">{label}</p>
-              <motion.p key={value} initial={{ scale: 1.5, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
-                transition={{ type: 'spring', stiffness: 300, damping: 20 }}
-                className="text-3xl font-bold text-slate-800">{value}</motion.p>
-              <div className="flex items-center gap-1 mt-1">{subEl}<span className={`text-xs text-${color}-600 font-medium`}>{sub}</span></div>
+              <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-1">{card.label}</p>
+              <p className="text-4xl font-black text-slate-800 tracking-tight queue-number">{card.value}</p>
+              <p className="text-xs text-slate-400 font-medium mt-1">{card.desc}</p>
             </div>
           </motion.div>
         ))}
       </div>
 
       {/* ── Active Queue ── */}
-      <div>
-        <div className="flex justify-between items-center mb-6">
-          <h2 className="text-xl font-bold text-slate-800">Active Queue</h2>
-          <div className="neu-pressed px-4 py-2 rounded-lg text-sm font-medium text-slate-600">Counter 1</div>
+      <div className="neu-card overflow-hidden">
+        <div className="p-6 pb-0 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div
+              className="w-10 h-10 rounded-xl flex items-center justify-center"
+              style={{ background: 'rgba(59,130,246,0.1)' }}
+            >
+              <Activity size={18} style={{ color: '#3b82f6' }} />
+            </div>
+            <div>
+              <h2 className="text-lg font-bold text-slate-800">Active Queue</h2>
+              <p className="text-xs text-slate-400 font-medium">{activeQueue.length} in queue</p>
+            </div>
+          </div>
+          {currentlyServing && (
+            <div
+              className="flex items-center gap-2 text-xs font-bold px-3 py-1.5 rounded-full"
+              style={{ background: 'rgba(59,130,246,0.1)', color: '#2563eb' }}
+            >
+              <span className="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse" />
+              Serving {currentlyServing.id}
+            </div>
+          )}
         </div>
 
-        <div className="space-y-4">
-          <AnimatePresence mode="popLayout">
-            {activeQueue.length > 0 ? activeQueue.map(item => (
-              <motion.div layout key={item.id}
-                initial={{ opacity: 0, scale: 0.9, y: 20 }}
-                animate={{ opacity: 1, scale: 1, y: 0 }}
-                exit={{ opacity: 0, scale: 0.8, x: -100, transition: { duration: 0.5, ease: 'easeInOut' } }}
-                whileHover={{ scale: 1.01 }}
-                className={`neu-card p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-all duration-300 ${item.status === 'serving' ? 'border-2 border-blue-400/50 bg-blue-50/30' : ''}`}>
-
-                <div className="flex items-center gap-4 sm:gap-6">
-                  <div className="relative">
-                    <div className={`w-14 h-14 rounded-full flex items-center justify-center font-bold text-lg shadow-inner transition-all duration-300 ${getAvatarColor(item.status)}`}>
+        <div className="p-6 space-y-3">
+          <AnimatePresence>
+            {activeQueue.length > 0 ? activeQueue.map((item, idx) => (
+              <motion.div
+                key={item.id}
+                layout
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, x: -20, scale: 0.95 }}
+                transition={{ delay: idx * 0.04, layout: { duration: 0.3 } }}
+                className="rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-all duration-300"
+                style={item.status === 'serving'
+                  ? {
+                    background: 'rgba(59,130,246,0.06)',
+                    border: '1.5px solid rgba(59,130,246,0.2)',
+                    boxShadow: '0 0 0 4px rgba(59,130,246,0.05)',
+                  }
+                  : {
+                    background: '#e8edf4',
+                    boxShadow: '5px 5px 12px #c5ccd8, -5px -5px 12px #ffffff',
+                  }
+                }
+              >
+                <div className="flex items-center gap-4">
+                  {/* Avatar circle */}
+                  <div className="relative shrink-0">
+                    <div
+                      className="w-12 h-12 rounded-2xl flex items-center justify-center font-bold text-sm"
+                      style={
+                        item.status === 'serving'
+                          ? { background: 'linear-gradient(135deg,#3b82f6,#1d4ed8)', color: '#fff', boxShadow: '0 6px 16px rgba(29,78,216,0.4)' }
+                          : { background: 'rgba(245,158,11,0.15)', color: '#d97706', boxShadow: 'inset 2px 2px 5px rgba(197,204,216,0.5)' }
+                      }
+                    >
                       {getInitials(item.name)}
                     </div>
                     {item.status === 'serving' && (
-                      <div className="absolute -bottom-1 -right-1 w-4 h-4 bg-blue-400 rounded-full border-2 border-white animate-pulse" />
+                      <span
+                        className="absolute -bottom-1 -right-1 w-3.5 h-3.5 rounded-full border-2 border-white"
+                        style={{ background: '#10b981' }}
+                      />
                     )}
                   </div>
+
                   <div className="flex-1">
-                    <div className="flex items-center gap-3 mb-1">
-                      <span className="font-bold text-lg text-slate-800">{item.id}</span>
-                      <span className={`px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider border ${getStatusBadge(item.status)}`}>
-                        {item.status === 'waiting' ? 'WAITING' : item.status === 'serving' ? 'SERVING' : 'DONE'}
+                    <div className="flex items-center gap-2.5 flex-wrap mb-0.5">
+                      <span className="font-bold text-slate-800 queue-number">{item.id}</span>
+                      <span
+                        className="text-[10px] font-bold px-2.5 py-0.5 rounded-full uppercase tracking-wider"
+                        style={
+                          item.status === 'waiting'
+                            ? { background: 'rgba(245,158,11,0.1)', color: '#d97706', border: '1px solid rgba(245,158,11,0.2)' }
+                            : { background: 'rgba(59,130,246,0.1)', color: '#2563eb', border: '1px solid rgba(59,130,246,0.2)' }
+                        }
+                      >
+                        {item.status}
                       </span>
                     </div>
-                    <p className="text-slate-700 font-semibold">{item.name}</p>
-                    <p className="text-sm text-slate-500">{item.service}</p>
+                    <p className="text-sm font-semibold text-slate-700">{item.name}</p>
+                    <p className="text-xs text-slate-400 font-medium">{item.service}</p>
                     {item.preferredDate && (
-                      <p className="text-xs text-slate-400 mt-1">
+                      <p className="text-xs text-slate-300 mt-1">
                         📅 {new Date(`${item.preferredDate}T${item.preferredTime || '00:00'}`).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
                       </p>
                     )}
                   </div>
                 </div>
 
-                <div className="flex items-center justify-end gap-2 sm:ml-auto">
-                  {/* Notify — only for the next waiting person */}
+                <div className="flex items-center justify-end gap-2 shrink-0">
                   {item.status === 'waiting' && nextWaiting?.id === item.id && (
                     <motion.button
                       whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}
                       onClick={() => handleNotify(item.id)}
-                      className={`p-3 rounded-xl neu-button flex items-center gap-2 font-medium transition-all duration-200 ${notifiedId === item.id ? 'text-white bg-blue-500' : 'text-blue-500'}`}
-                      title="Notify next resident">
-                      <Bell size={18} />
-                      <span className="font-medium text-sm">Notify</span>
+                      className="px-4 py-2.5 rounded-xl text-sm font-bold flex items-center gap-1.5 transition-all"
+                      style={notifiedId === item.id
+                        ? { background: 'linear-gradient(135deg,#3b82f6,#1d4ed8)', color: '#fff', boxShadow: '0 4px 12px rgba(29,78,216,0.4)' }
+                        : { background: 'rgba(59,130,246,0.08)', color: '#2563eb', boxShadow: '3px 3px 8px #c5ccd8, -3px -3px 8px #ffffff' }
+                      }
+                    >
+                      <Bell size={15} />
+                      Notify
                     </motion.button>
                   )}
+
                   {item.status === 'waiting' && (
                     <motion.button
                       whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}
                       onClick={() => handleServeNow(item.id)}
-                      className="p-3 rounded-xl neu-button text-blue-600 flex items-center gap-2 transition-all duration-200 font-medium"
-                      title="Serve Now">
-                      <Play size={18} />
-                      <span className="font-medium text-sm">Serve Now</span>
+                      className="px-4 py-2.5 rounded-xl text-sm font-bold flex items-center gap-1.5 text-white transition-all"
+                      style={{ background: 'linear-gradient(135deg,#3b82f6,#1d4ed8)', boxShadow: '0 6px 16px rgba(29,78,216,0.35)' }}
+                    >
+                      <Play size={15} />
+                      Serve
                     </motion.button>
                   )}
+
                   {item.status === 'serving' && (
                     <motion.button
                       whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}
                       onClick={() => handleMarkDone(item.id)}
-                      className="p-3 rounded-xl neu-button text-emerald-600 flex items-center gap-2 transition-all duration-200"
-                      title="Mark as Done">
-                      <Check size={20} />
-                      <span className="font-medium text-sm">Done</span>
+                      className="px-4 py-2.5 rounded-xl text-sm font-bold flex items-center gap-1.5 text-white transition-all"
+                      style={{ background: 'linear-gradient(135deg,#34d399,#059669)', boxShadow: '0 6px 16px rgba(5,150,105,0.35)' }}
+                    >
+                      <Check size={15} />
+                      Done
                     </motion.button>
                   )}
-                  <motion.button whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}
-                    className="p-3 rounded-xl neu-button text-slate-400 hover:text-slate-600 transition-colors">
-                    <MoreVertical size={20} />
+
+                  <motion.button
+                    whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}
+                    className="p-2.5 rounded-xl text-slate-300 hover:text-slate-500 transition-colors"
+                    style={{ boxShadow: '3px 3px 8px #c5ccd8, -3px -3px 8px #ffffff', background: '#e8edf4' }}
+                  >
+                    <MoreVertical size={18} />
                   </motion.button>
                 </div>
               </motion.div>
             )) : (
-              <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}
-                className="neu-card p-12 flex flex-col items-center justify-center text-center">
+              <motion.div
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="rounded-3xl p-14 flex flex-col items-center justify-center text-center"
+                style={{ boxShadow: 'inset 5px 5px 12px #c5ccd8, inset -5px -5px 12px #ffffff' }}
+              >
                 {stats.total === 0 ? (
                   <>
-                    <div className="w-20 h-20 bg-slate-100 rounded-full flex items-center justify-center mb-4 shadow-inner text-slate-400"><Inbox size={40} /></div>
-                    <h3 className="text-xl font-bold text-slate-700 mb-2">No active queue</h3>
-                    <p className="text-slate-500">There are currently no residents waiting in line.</p>
+                    <div
+                      className="w-16 h-16 rounded-2xl flex items-center justify-center mb-4"
+                      style={{ background: 'rgba(148,163,184,0.15)', boxShadow: 'inset 3px 3px 8px #c5ccd8, inset -3px -3px 8px #ffffff' }}
+                    >
+                      <Inbox size={28} className="text-slate-300" />
+                    </div>
+                    <h3 className="text-lg font-bold text-slate-600 mb-1">No active queue</h3>
+                    <p className="text-sm text-slate-400 font-medium">No residents are currently waiting in line.</p>
                   </>
                 ) : (
                   <>
-                    <div className="w-20 h-20 bg-emerald-100 rounded-full flex items-center justify-center mb-4 shadow-inner text-emerald-500"><PartyPopper size={40} /></div>
-                    <h3 className="text-xl font-bold text-slate-700 mb-2">All services completed for today!</h3>
-                    <p className="text-slate-500">Great job! All {stats.total} appointments have been handled.</p>
+                    <div
+                      className="w-16 h-16 rounded-2xl flex items-center justify-center mb-4"
+                      style={{ background: 'rgba(16,185,129,0.1)' }}
+                    >
+                      <PartyPopper size={28} style={{ color: '#10b981' }} />
+                    </div>
+                    <h3 className="text-lg font-bold text-slate-700 mb-1">All done for today!</h3>
+                    <p className="text-sm text-slate-400 font-medium">All {stats.total} appointments have been handled.</p>
                   </>
                 )}
               </motion.div>
@@ -325,31 +412,39 @@ export function AdminDashboard() {
         </div>
       </div>
 
-      {/* ── Queue Management / Transaction History ── */}
+      {/* ── History ── */}
       <div className="neu-card overflow-hidden">
         <button
           onClick={() => setShowHistory(h => !h)}
-          className="w-full flex items-center justify-between p-6 hover:bg-slate-50/50 transition-colors">
+          className="w-full flex items-center justify-between p-6 transition-colors hover:bg-white/20"
+        >
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-purple-100 text-purple-600 flex items-center justify-center shadow-inner">
-              <History size={20} />
+            <div
+              className="w-10 h-10 rounded-xl flex items-center justify-center"
+              style={{ background: 'rgba(139,92,246,0.1)' }}
+            >
+              <History size={18} style={{ color: '#8b5cf6' }} />
             </div>
             <div className="text-left">
-              <h2 className="text-lg font-bold text-slate-800">Queue Management</h2>
-              <p className="text-sm text-slate-500">{historyList.length} completed transaction{historyList.length !== 1 ? 's' : ''}</p>
+              <h2 className="text-base font-bold text-slate-800">Transaction History</h2>
+              <p className="text-xs text-slate-400 font-medium">{historyList.length} completed transaction{historyList.length !== 1 ? 's' : ''}</p>
             </div>
           </div>
           <div className="flex items-center gap-3">
             {historyList.length > 0 && showHistory && (
               <motion.button
-                whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}
+                whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.96 }}
                 onClick={e => { e.stopPropagation(); resetQueue(); }}
-                className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold text-red-500 neu-button">
-                <Trash2 size={15} />
-                Clear History
+                className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition-all"
+                style={{ background: 'rgba(239,68,68,0.07)', color: '#ef4444', border: '1px solid rgba(239,68,68,0.12)' }}
+              >
+                <Trash2 size={13} />
+                Clear
               </motion.button>
             )}
-            {showHistory ? <ChevronUp size={20} className="text-slate-400" /> : <ChevronDown size={20} className="text-slate-400" />}
+            <div className="text-slate-400">
+              {showHistory ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
+            </div>
           </div>
         </button>
 
@@ -359,36 +454,48 @@ export function AdminDashboard() {
               initial={{ height: 0, opacity: 0 }}
               animate={{ height: 'auto', opacity: 1 }}
               exit={{ height: 0, opacity: 0 }}
-              transition={{ duration: 0.3 }}
-              className="overflow-hidden">
-              <div className="px-6 pb-6 space-y-3 border-t border-slate-100 pt-4">
+              transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+              className="overflow-hidden"
+            >
+              <div className="px-6 pb-6 space-y-2.5 border-t pt-4" style={{ borderColor: 'rgba(197,204,216,0.4)' }}>
                 {historyList.length === 0 ? (
-                  <div className="text-center py-10 text-slate-400">
-                    <History size={36} className="mx-auto mb-3 opacity-40" />
-                    <p className="font-medium">No completed transactions yet</p>
+                  <div className="text-center py-10">
+                    <History size={32} className="mx-auto mb-3 text-slate-200" />
+                    <p className="text-sm font-medium text-slate-400">No completed transactions yet</p>
                   </div>
                 ) : historyList.map((item, i) => (
-                  <motion.div key={item.id}
-                    initial={{ opacity: 0, x: -16 }}
+                  <motion.div
+                    key={item.id}
+                    initial={{ opacity: 0, x: -12 }}
                     animate={{ opacity: 1, x: 0 }}
-                    transition={{ delay: i * 0.04 }}
-                    className="neu-flat p-4 rounded-2xl flex items-center justify-between gap-4">
-                    <div className="flex items-center gap-4">
-                      <div className="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center font-bold text-sm shadow-inner">
+                    transition={{ delay: i * 0.035 }}
+                    className="p-4 rounded-2xl flex items-center justify-between gap-4"
+                    style={{ background: '#e8edf4', boxShadow: '4px 4px 10px #c5ccd8, -4px -4px 10px #ffffff' }}
+                  >
+                    <div className="flex items-center gap-3.5">
+                      <div
+                        className="w-9 h-9 rounded-xl flex items-center justify-center font-bold text-xs queue-number"
+                        style={{ background: 'rgba(16,185,129,0.12)', color: '#059669' }}
+                      >
                         {getInitials(item.name)}
                       </div>
                       <div>
-                        <div className="flex items-center gap-2">
-                          <span className="font-bold text-slate-700 text-sm">{item.id}</span>
-                          <span className="text-xs px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-600 font-semibold">Completed</span>
+                        <div className="flex items-center gap-2 mb-0.5">
+                          <span className="font-bold text-slate-700 text-sm queue-number">{item.id}</span>
+                          <span
+                            className="text-[10px] px-2 py-0.5 rounded-full font-bold"
+                            style={{ background: 'rgba(16,185,129,0.1)', color: '#059669' }}
+                          >
+                            Done
+                          </span>
                         </div>
-                        <p className="text-sm text-slate-600">{item.name} — {item.service}</p>
-                        <p className="text-xs text-slate-400 mt-0.5">
+                        <p className="text-xs text-slate-500 font-medium">{item.name} · {item.service}</p>
+                        <p className="text-[10px] text-slate-400 mt-0.5">
                           {new Date(item.timestamp).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
                         </p>
                       </div>
                     </div>
-                    <CheckCircle size={20} className="text-emerald-400 shrink-0" />
+                    <CheckCircle size={18} style={{ color: '#10b981' }} className="shrink-0" />
                   </motion.div>
                 ))}
               </div>

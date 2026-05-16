@@ -1,6 +1,5 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { useUser } from '../contexts/UserContext';
 import { useAuth } from '../contexts/AuthContext';
 import { Mail, Lock, User, ArrowRight, AlertCircle, Eye, EyeOff, CheckCircle, ShieldCheck } from 'lucide-react';
 
@@ -9,7 +8,6 @@ interface LoginPageProps {
 }
 
 export function LoginPage({ onLogin }: LoginPageProps) {
-  const { login } = useUser();
   const { registerUser, validateUser, userExists } = useAuth();
   const [isLogin, setIsLogin] = useState(true);
   const [userRole, setUserRole] = useState<'resident' | 'admin'>('resident');
@@ -20,12 +18,15 @@ export function LoginPage({ onLogin }: LoginPageProps) {
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
 
   const switchMode = (toLogin: boolean) => {
     setIsLogin(toLogin);
     setError('');
     setSuccessMessage('');
+    setConfirmPassword('');
   };
 
   const switchRole = (role: 'resident' | 'admin') => {
@@ -62,6 +63,11 @@ export function LoginPage({ onLogin }: LoginPageProps) {
       }
     } else {
       if (fullName && email && password) {
+        if (password !== confirmPassword) {
+          setError('Passwords do not match.');
+          setIsLoading(false);
+          return;
+        }
         if (userExists(email)) {
           setError('An account with this email already exists.');
         } else {
@@ -69,7 +75,7 @@ export function LoginPage({ onLogin }: LoginPageProps) {
           if (ok) {
             setSuccessMessage('Account created! Please sign in with your credentials.');
             switchMode(true);
-            setFullName(''); setPassword(''); setEmail('');
+            setFullName(''); setPassword(''); setEmail(''); setConfirmPassword('');
           } else {
             setError('Registration failed. Please try again.');
           }
@@ -84,31 +90,81 @@ export function LoginPage({ onLogin }: LoginPageProps) {
   const isAdmin = userRole === 'admin';
 
   return (
-    <div className="min-h-screen bg-[#eef2f6] flex items-center justify-center p-4 relative overflow-hidden">
-      {/* Background blobs */}
-      <div className="absolute top-[-15%] left-[-10%] w-[500px] h-[500px] bg-blue-400/20 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute bottom-[-15%] right-[-10%] w-[500px] h-[500px] bg-blue-600/15 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute top-[40%] right-[15%] w-64 h-64 bg-indigo-300/10 rounded-full blur-2xl pointer-events-none" />
+    <div className="min-h-screen bg-[#e8edf4] flex items-center justify-center p-4 relative overflow-hidden">
 
+      {/* ── Geometric background decoration ── */}
+      {/* Large soft blobs */}
+      <div className="absolute top-[-20%] left-[-12%] w-[580px] h-[580px] rounded-full bg-blue-400 blob" style={{ opacity: 0.12 }} />
+      <div className="absolute bottom-[-20%] right-[-12%] w-[520px] h-[520px] rounded-full bg-indigo-500 blob" style={{ opacity: 0.1 }} />
+      <div className="absolute top-[35%] right-[8%] w-72 h-72 rounded-full bg-blue-300 blob" style={{ opacity: 0.08 }} />
+
+      {/* Floating geometric shapes */}
       <motion.div
-        initial={{ opacity: 0, y: 24, scale: 0.97 }}
-        animate={{ opacity: 1, y: 0, scale: 1 }}
-        transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-        className="w-full max-w-md z-10">
+        animate={{ rotate: 360 }}
+        transition={{ duration: 40, repeat: Infinity, ease: 'linear' }}
+        className="absolute top-[10%] right-[20%] w-24 h-24 rounded-2xl opacity-[0.06]"
+        style={{ background: 'linear-gradient(135deg,#3b82f6,#1d4ed8)', border: '2px solid #3b82f6' }}
+      />
+      <motion.div
+        animate={{ rotate: -360 }}
+        transition={{ duration: 55, repeat: Infinity, ease: 'linear' }}
+        className="absolute bottom-[18%] left-[10%] w-16 h-16 rounded-xl opacity-[0.08]"
+        style={{ background: 'linear-gradient(135deg,#60a5fa,#3b82f6)', border: '2px solid #60a5fa' }}
+      />
+      <motion.div
+        animate={{ y: [0, -18, 0] }}
+        transition={{ duration: 6, repeat: Infinity, ease: 'easeInOut' }}
+        className="absolute top-[20%] left-[12%] w-8 h-8 rounded-full opacity-[0.15]"
+        style={{ background: '#3b82f6' }}
+      />
+      <motion.div
+        animate={{ y: [0, 14, 0] }}
+        transition={{ duration: 5, repeat: Infinity, ease: 'easeInOut', delay: 1 }}
+        className="absolute bottom-[28%] right-[15%] w-5 h-5 rounded-full opacity-[0.12]"
+        style={{ background: '#60a5fa' }}
+      />
 
+      {/* ── Card ── */}
+      <motion.div
+        initial={{ opacity: 0, y: 28, scale: 0.96 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+        className="w-full max-w-md z-10"
+      >
         <div className="neu-card p-8 sm:p-10">
 
           {/* ── Branding ── */}
           <div className="text-center mb-8">
-            <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-primary shadow-[0_8px_24px_rgba(30,64,175,0.35)] mb-4">
-              <ShieldCheck size={32} className="text-white" />
+            <motion.div
+              initial={{ scale: 0.7, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              transition={{ delay: 0.15, type: 'spring', stiffness: 300, damping: 20 }}
+              className="flex items-center justify-center mb-3"
+            >
+              <div
+                className="w-[72px] h-[72px] rounded-3xl flex items-center justify-center"
+                style={{
+                  background: 'linear-gradient(135deg,#3b82f6,#1d4ed8)',
+                  boxShadow: '0 12px 32px rgba(29,78,216,0.4), 0 0 0 1px rgba(255,255,255,0.1) inset',
+                }}
+              >
+                <ShieldCheck size={34} className="text-white" />
+              </div>
+            </motion.div>
+
+            {/* BEQ wordmark */}
+            <div className="flex items-center justify-center mb-3">
+              <span className="text-xs font-bold tracking-[0.25em] text-blue-500 uppercase">
+                {isAdmin ? 'ADMIN PORTAL' : 'BARANGAY E-QUEUE'}
+              </span>
             </div>
-            <h1 className="text-2xl font-extrabold text-slate-800 tracking-tight">
-              {isAdmin ? 'Admin Portal' : isLogin ? 'Welcome back!' : 'Create account'}
+
+            <h1 className="text-2xl font-extrabold text-slate-800 tracking-tight leading-tight">
+              {isAdmin ? 'Admin Sign In' : isLogin ? 'Welcome back' : 'Create account'}
             </h1>
-            <p className="text-slate-400 text-sm mt-1">
+            <p className="text-slate-400 text-sm mt-1.5 font-medium">
               {isAdmin
-                ? 'Sign in to manage barangay services'
+                ? 'Manage barangay services securely'
                 : isLogin
                   ? 'Sign in to your BEQ account'
                   : 'Join the Barangay E-Queue System'}
@@ -116,18 +172,28 @@ export function LoginPage({ onLogin }: LoginPageProps) {
           </div>
 
           {/* ── Role toggle ── */}
-          <div className="neu-pressed p-1 rounded-2xl flex mb-6 gap-1">
+          <div className="neu-pressed p-1.5 rounded-2xl flex mb-7 gap-1">
             {(['resident', 'admin'] as const).map(role => (
               <motion.button
                 key={role}
                 type="button"
-                whileTap={{ scale: 0.97 }}
+                whileTap={{ scale: 0.96 }}
                 onClick={() => switchRole(role)}
-                className={`flex-1 py-2.5 text-sm font-semibold rounded-xl transition-all duration-300 capitalize
-                  ${userRole === role
-                    ? 'bg-white shadow-[4px_4px_8px_#d1d9e6,-4px_-4px_8px_#ffffff] text-blue-600'
-                    : 'text-slate-400 hover:text-slate-600'}`}>
-                {role === 'admin' ? '🔐 Admin' : '👤 Resident'}
+                className="relative flex-1 py-2.5 text-sm font-bold rounded-xl transition-colors duration-200 capitalize overflow-hidden"
+                style={{ color: userRole === role ? '#2563eb' : '#94a3b8' }}
+              >
+                {userRole === role && (
+                  <motion.div
+                    layoutId="role-pill"
+                    className="absolute inset-0 rounded-xl"
+                    style={{ background: '#e8edf4', boxShadow: '4px 4px 8px #c5ccd8, -4px -4px 8px #ffffff' }}
+                    transition={{ type: 'spring', stiffness: 400, damping: 30 }}
+                  />
+                )}
+                <span className="relative z-10 flex items-center justify-center gap-1.5">
+                  <span>{role === 'admin' ? '🔐' : '👤'}</span>
+                  <span>{role === 'admin' ? 'Admin' : 'Resident'}</span>
+                </span>
               </motion.button>
             ))}
           </div>
@@ -136,20 +202,24 @@ export function LoginPage({ onLogin }: LoginPageProps) {
           <AnimatePresence>
             {error && (
               <motion.div key="error"
-                initial={{ opacity: 0, y: -8, scale: 0.98 }}
+                initial={{ opacity: 0, y: -10, scale: 0.97 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: -8, scale: 0.98 }}
-                className="mb-5 flex items-start gap-3 bg-red-50 border border-red-100 text-red-600 p-4 rounded-2xl text-sm font-medium shadow-sm">
+                exit={{ opacity: 0, y: -8, scale: 0.97 }}
+                className="mb-5 flex items-start gap-3 p-4 rounded-2xl text-sm font-medium"
+                style={{ background: 'rgba(239,68,68,0.06)', border: '1px solid rgba(239,68,68,0.15)', color: '#dc2626' }}
+              >
                 <AlertCircle size={16} className="mt-0.5 shrink-0" />
                 {error}
               </motion.div>
             )}
             {successMessage && (
               <motion.div key="success"
-                initial={{ opacity: 0, y: -8, scale: 0.98 }}
+                initial={{ opacity: 0, y: -10, scale: 0.97 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: -8, scale: 0.98 }}
-                className="mb-5 flex items-start gap-3 bg-emerald-50 border border-emerald-100 text-emerald-600 p-4 rounded-2xl text-sm font-medium shadow-sm">
+                exit={{ opacity: 0, y: -8, scale: 0.97 }}
+                className="mb-5 flex items-start gap-3 p-4 rounded-2xl text-sm font-medium"
+                style={{ background: 'rgba(16,185,129,0.06)', border: '1px solid rgba(16,185,129,0.15)', color: '#059669' }}
+              >
                 <CheckCircle size={16} className="mt-0.5 shrink-0" />
                 {successMessage}
               </motion.div>
@@ -160,19 +230,18 @@ export function LoginPage({ onLogin }: LoginPageProps) {
           <AnimatePresence mode="wait">
             <motion.form
               key={`${userRole}-${isLogin}`}
-              initial={{ opacity: 0, x: isLogin ? -16 : 16 }}
+              initial={{ opacity: 0, x: isLogin ? -14 : 14 }}
               animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: isLogin ? 16 : -16 }}
-              transition={{ duration: 0.25 }}
+              exit={{ opacity: 0, x: isLogin ? 14 : -14 }}
+              transition={{ duration: 0.22, ease: 'easeOut' }}
               onSubmit={handleSubmit}
-              className="space-y-5">
+              className="space-y-5"
+            >
 
-              {/* Full name — register or admin */}
+              {/* Full name */}
               {(!isLogin || isAdmin) && (
                 <div className="space-y-2">
-                  <label className="text-xs font-bold text-slate-500 uppercase tracking-widest ml-1">
-                    Full Name
-                  </label>
+                  <label className="text-xs font-bold text-slate-400 uppercase tracking-widest ml-1">Full Name</label>
                   <div className="relative">
                     <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
                       <User className="h-4 w-4 text-slate-400" />
@@ -183,16 +252,15 @@ export function LoginPage({ onLogin }: LoginPageProps) {
                       value={fullName}
                       onChange={e => setFullName(e.target.value)}
                       placeholder={isAdmin ? 'Administrator' : 'Juan Dela Cruz'}
-                      className="w-full pl-10 pr-4 py-3.5 bg-[#eef2f6] border-none rounded-2xl neu-pressed focus:outline-none focus:ring-2 focus:ring-blue-400/40 text-slate-700 placeholder-slate-400 text-sm transition-shadow" />
+                      className="input-neu w-full pl-10 pr-4 py-3.5 rounded-2xl text-slate-700 placeholder-slate-300 text-sm font-medium"
+                    />
                   </div>
                 </div>
               )}
 
               {/* Email */}
               <div className="space-y-2">
-                <label className="text-xs font-bold text-slate-500 uppercase tracking-widest ml-1">
-                  Email Address
-                </label>
+                <label className="text-xs font-bold text-slate-400 uppercase tracking-widest ml-1">Email Address</label>
                 <div className="relative">
                   <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
                     <Mail className="h-4 w-4 text-slate-400" />
@@ -202,19 +270,18 @@ export function LoginPage({ onLogin }: LoginPageProps) {
                     required
                     value={email}
                     onChange={e => setEmail(e.target.value)}
-                    placeholder={isAdmin ? 'Admin Email' : 'juan@example.com'}
-                    className="w-full pl-10 pr-4 py-3.5 bg-[#eef2f6] border-none rounded-2xl neu-pressed focus:outline-none focus:ring-2 focus:ring-blue-400/40 text-slate-700 placeholder-slate-400 text-sm transition-shadow" />
+                    placeholder={isAdmin ? 'admin@barangay.gov.ph' : 'juan@example.com'}
+                    className="input-neu w-full pl-10 pr-4 py-3.5 rounded-2xl text-slate-700 placeholder-slate-300 text-sm font-medium"
+                  />
                 </div>
               </div>
 
               {/* Password */}
               <div className="space-y-2">
                 <div className="flex items-center justify-between ml-1 mr-1">
-                  <label className="text-xs font-bold text-slate-500 uppercase tracking-widest">
-                    Password
-                  </label>
+                  <label className="text-xs font-bold text-slate-400 uppercase tracking-widest">Password</label>
                   {isLogin && (
-                    <a href="#" className="text-xs text-blue-500 hover:text-blue-700 font-semibold transition-colors">
+                    <a href="#" className="text-xs font-bold transition-colors" style={{ color: '#3b82f6' }}>
                       Forgot password?
                     </a>
                   )}
@@ -229,31 +296,65 @@ export function LoginPage({ onLogin }: LoginPageProps) {
                     value={password}
                     onChange={e => setPassword(e.target.value)}
                     placeholder="••••••••"
-                    className="w-full pl-10 pr-12 py-3.5 bg-[#eef2f6] border-none rounded-2xl neu-pressed focus:outline-none focus:ring-2 focus:ring-blue-400/40 text-slate-700 placeholder-slate-400 text-sm transition-shadow" />
+                    className="input-neu w-full pl-10 pr-12 py-3.5 rounded-2xl text-slate-700 placeholder-slate-300 text-sm font-medium"
+                  />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute inset-y-0 right-0 pr-4 flex items-center text-slate-400 hover:text-blue-500 transition-colors">
-                    {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                    className="absolute inset-y-0 right-0 pr-4 flex items-center text-slate-300 hover:text-blue-500 transition-colors"
+                  >
+                    {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
                   </button>
                 </div>
               </div>
 
-              {/* Remember me — login only */}
+              {/* Confirm Password — register only */}
+              {!isLogin && !isAdmin && (
+                <div className="space-y-2">
+                  <label className="text-xs font-bold text-slate-400 uppercase tracking-widest ml-1">Confirm Password</label>
+                  <div className="relative">
+                    <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                      <Lock className="h-4 w-4 text-slate-400" />
+                    </div>
+                    <input
+                      type={showConfirmPassword ? 'text' : 'password'}
+                      required
+                      value={confirmPassword}
+                      onChange={e => setConfirmPassword(e.target.value)}
+                      placeholder="••••••••"
+                      className="input-neu w-full pl-10 pr-12 py-3.5 rounded-2xl text-slate-700 placeholder-slate-300 text-sm font-medium"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                      className="absolute inset-y-0 right-0 pr-4 flex items-center text-slate-300 hover:text-blue-500 transition-colors"
+                    >
+                      {showConfirmPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* Remember me */}
               {isLogin && !isAdmin && (
                 <div className="flex items-center gap-3 ml-1">
-                  <button
+                  <motion.button
                     type="button"
+                    whileTap={{ scale: 0.9 }}
                     onClick={() => setRememberMe(r => !r)}
-                    className={`w-5 h-5 rounded-md flex items-center justify-center transition-all duration-200 border-2 shrink-0
-                      ${rememberMe
-                        ? 'bg-gradient-primary border-blue-600 shadow-[0_2px_8px_rgba(30,64,175,0.4)]'
-                        : 'neu-pressed border-transparent'}`}>
-                    {rememberMe && <CheckCircle size={12} className="text-white" />}
-                  </button>
-                  <span
-                    className="text-sm text-slate-500 font-medium select-none cursor-pointer"
-                    onClick={() => setRememberMe(r => !r)}>
+                    className="relative w-5 h-5 rounded-md flex items-center justify-center shrink-0 transition-all duration-200"
+                    style={rememberMe
+                      ? { background: 'linear-gradient(135deg,#3b82f6,#1d4ed8)', boxShadow: '0 2px 10px rgba(29,78,216,0.4)' }
+                      : { background: '#e8edf4', boxShadow: 'inset 2px 2px 5px #c5ccd8, inset -2px -2px 5px #ffffff' }
+                    }
+                  >
+                    {rememberMe && (
+                      <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 500 }}>
+                        <CheckCircle size={12} className="text-white" />
+                      </motion.span>
+                    )}
+                  </motion.button>
+                  <span className="text-sm text-slate-500 font-medium select-none cursor-pointer" onClick={() => setRememberMe(r => !r)}>
                     Remember me
                   </span>
                 </div>
@@ -261,32 +362,47 @@ export function LoginPage({ onLogin }: LoginPageProps) {
 
               {/* Submit */}
               <motion.button
-                whileHover={{ scale: 1.02, boxShadow: '0 16px 28px rgba(30,64,175,0.45)' }}
+                whileHover={{ scale: 1.02, boxShadow: '0 18px 32px rgba(29,78,216,0.45)' }}
                 whileTap={{ scale: 0.98 }}
                 type="submit"
                 disabled={isLoading}
-                className="w-full py-4 bg-gradient-primary text-white rounded-2xl font-bold text-base shadow-[0_8px_20px_rgba(30,64,175,0.35)] transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed mt-2">
+                className="w-full py-4 text-white rounded-2xl font-bold text-base flex items-center justify-center gap-2.5 disabled:opacity-50 disabled:cursor-not-allowed mt-2 transition-shadow"
+                style={{
+                  background: 'linear-gradient(135deg,#3b82f6,#1d4ed8)',
+                  boxShadow: '0 10px 24px rgba(29,78,216,0.38)',
+                }}
+              >
                 {isLoading ? (
-                  <><div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />Processing...</>
+                  <>
+                    <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                    <span>Processing...</span>
+                  </>
                 ) : (
-                  <>{isLogin ? 'Sign In' : 'Create Account'}<ArrowRight size={18} /></>
+                  <>
+                    <span>{isLogin ? 'Sign In' : 'Create Account'}</span>
+                    <motion.span animate={{ x: [0, 3, 0] }} transition={{ duration: 1.5, repeat: Infinity, ease: 'easeInOut' }}>
+                      <ArrowRight size={18} />
+                    </motion.span>
+                  </>
                 )}
               </motion.button>
 
-              {/* Divider + Sign up link — residents only */}
+              {/* Sign up link */}
               {!isAdmin && (
                 <>
                   <div className="flex items-center gap-3 my-1">
-                    <div className="flex-1 h-px bg-slate-200" />
-                    <span className="text-xs text-slate-400 font-medium px-1">or</span>
-                    <div className="flex-1 h-px bg-slate-200" />
+                    <div className="flex-1 divider" />
+                    <span className="text-xs text-slate-300 font-semibold px-1">or</span>
+                    <div className="flex-1 divider" />
                   </div>
-                  <p className="text-center text-sm text-slate-500">
+                  <p className="text-center text-sm text-slate-400">
                     {isLogin ? "Don't have an account? " : 'Already have an account? '}
                     <button
                       type="button"
                       onClick={() => switchMode(!isLogin)}
-                      className="text-blue-600 font-bold hover:text-blue-700 transition-colors">
+                      className="font-bold transition-colors"
+                      style={{ color: '#2563eb' }}
+                    >
                       {isLogin ? 'Sign Up' : 'Sign In'}
                     </button>
                   </p>
@@ -297,9 +413,14 @@ export function LoginPage({ onLogin }: LoginPageProps) {
         </div>
 
         {/* Footer */}
-        <p className="text-center text-xs text-slate-400 mt-5">
-          Barangay E-Queue System · Secure & Confidential
-        </p>
+        <motion.p
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 0.5 }}
+          className="text-center text-xs text-slate-300 mt-5 font-medium tracking-wide"
+        >
+          Barangay E-Queue System · Secure &amp; Confidential
+        </motion.p>
       </motion.div>
     </div>
   );
